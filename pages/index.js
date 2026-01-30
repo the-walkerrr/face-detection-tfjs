@@ -1,76 +1,145 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+/**
+ * Landing Page - System Check
+ */
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState, useCallback, useEffect, useRef } from 'react';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { useProctoring } from '../context/ProctoringProvider';
+import { useFullscreen } from '../hooks/useFullscreen';
 
 export default function Home() {
+  const router = useRouter();
+  const { webcam, screenShare } = useProctoring();
+
+  const videoRef = useRef(null);
+  const screenPreviewRef = useRef(null);
+
+  /* Fullscreen Logic */
+  const { isFullscreen, enterFullscreen } = useFullscreen();
+
+  const handleStartExam = () => {
+    if (webcam.isActive && isFullscreen && screenShare.isSharing) {
+      router.push('/exam');
+    } else {
+      alert("Please complete all system checks.");
+    }
+  };
+
+  const allChecksPassed = webcam.isActive && isFullscreen && screenShare.isSharing;
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen flex flex-col">
+      <Head><title>System Check - Proctoring</title></Head>
+
+      <header className="bg-white border-b px-6 py-4">
+        <h1 className="text-xl font-bold text-gray-800">System Check</h1>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center overflow-hidden">
+        {/* Left: Video Preview */}
+        <div className="w-5/12 bg-white flex items-center justify-center relative p-6">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`w-full h-full rounded-lg object-contain ${webcam.isActive ? 'block' : 'hidden'}`}
+          />
+          {!webcam.isActive && (
+            <div className="text-gray-500 flex flex-col items-center">
+              <span className="text-4xl mb-2">📹</span>
+              <span>Camera Preview</span>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Right: Instructions */}
+        <div className="w-1/2 p-8 overflow-y-auto">
+          <h2 className="text-2xl font-semibold mb-6">Before we start...</h2>
+          <div className="space-y-6">
+
+            {/* Step 1: Camera */}
+            <div className={`p-4 rounded-lg border-2 ${webcam.isActive ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="font-bold">1. Enable Camera</h3>
+                {webcam.isActive && <span className="text-green-600 font-bold">✓ Ready</span>}
+              </div>
+              <p className="text-sm text-gray-600 mb-3">We need to see you during the exam. Position yourself in the center.</p>
+              {!webcam.isActive && (
+                <button
+                  onClick={webcam.startCamera}
+                  disabled={webcam.isLoading}
+                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {webcam.isLoading ? 'Starting...' : 'Enable Camera'}
+                </button>
+              )}
+              {webcam.error && <div className="text-red-500 text-xs mt-2">{webcam.error}</div>}
+            </div>
+
+            {/* Step 2: Full Screen */}
+            <div className={`p-4 rounded-lg border-2 ${isFullscreen ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="font-bold">2. Full Screen Mode</h3>
+                {isFullscreen && <span className="text-green-600 font-bold">✓ Ready</span>}
+              </div>
+              <p className="text-sm text-gray-600 mb-3">The exam must be taken in full screen mode.</p>
+              {!isFullscreen && (
+                <button
+                  onClick={enterFullscreen}
+                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                >
+                  Enter Full Screen
+                </button>
+              )}
+            </div>
+
+            {/* Step 3: Screen Share */}
+            <div className={`p-4 rounded-lg border-2 ${screenShare.isSharing ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="font-bold">3. Share Entire Screen</h3>
+                {screenShare.isSharing && <span className="text-green-600 font-bold">✓ Ready</span>}
+              </div>
+              <p className="text-sm text-gray-600 mb-3">
+                You must share your <strong>Entire Screen</strong>. Sharing a tab or window is not allowed.
+              </p>
+              {screenShare.isSharing && (
+                <div className="bg-blue-50 text-blue-800 text-xs p-3 rounded-lg mb-3 border border-blue-100 flex gap-2">
+                  <span className="text-lg">💡</span>
+                  <div>
+                    <strong>Tip:</strong> You can click <strong>"Hide"</strong> on the floating toolbar at the bottom of your screen to keep it out of the way.
+                  </div>
+                </div>
+              )}
+              {!screenShare.isSharing && (
+                <button
+                  onClick={screenShare.startScreenShare}
+                  className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700"
+                >
+                  Share Screen
+                </button>
+              )}
+              {screenShare.error && <div className="text-red-500 text-xs mt-2 font-bold">{screenShare.error}</div>}
+            </div>
+
+            {/* Start Button */}
+            <div className="pt-6">
+              <button
+                onClick={handleStartExam}
+                disabled={!allChecksPassed}
+                className={`w-full py-4 rounded-lg text-lg font-bold transition-all ${allChecksPassed
+                  ? 'bg-green-600 text-white hover:bg-green-700 shadow-lg transform hover:-translate-y-1'
+                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+              >
+                Start Exam
+              </button>
+              {!allChecksPassed && (
+                <p className="text-center text-xs text-gray-500 mt-2">Complete all steps above to proceed</p>
+              )}
+            </div>
+          </div>
         </div>
       </main>
     </div>
