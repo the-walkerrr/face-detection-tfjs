@@ -116,6 +116,7 @@ export default function Exam() {
     useEffect(() => {
         if (!windowFocus.isFocused) {
             addFlag('TAB_FOCUS_LOST');
+            setFocusModal(true);
             // Wait 500ms for screen share stream to update
             // (Browser needs ~200-300ms to pipe new frame to video element)
             const timer = setTimeout(() => {
@@ -143,6 +144,7 @@ export default function Exam() {
     // Explicit Modals requiring interaction
     const [faceModal, setFaceModal] = useState(false);
     const [multipleModal, setMultipleModal] = useState(false);
+    const [focusModal, setFocusModal] = useState(false);
 
     // Face Missing (5s timer)
     useEffect(() => {
@@ -365,6 +367,27 @@ export default function Exam() {
                             className="bg-orange-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-orange-700 transition-transform transform active:scale-95 shadow-lg"
                         >
                             I Understand, Continue
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Tab Focus Loss Warning Modal (Blocking + Manual Dismiss) */}
+            {focusModal && (
+                <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+                    <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center border-4 border-indigo-500 animate-pulse-slow">
+                        <div className="text-6xl mb-4">⚠️</div>
+                        <h2 className="text-2xl font-bold text-indigo-600 mb-2">Focus Lost!</h2>
+                        <p className="text-gray-700 font-medium mb-6">
+                            You switched tabs or minimized the browser window.
+                            <br /><br />
+                            This has been recorded as a violation. Please stay on this screen.
+                        </p>
+                        <button
+                            onClick={() => setFocusModal(false)}
+                            className="bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-700 transition-transform transform active:scale-95 shadow-lg"
+                        >
+                            I'm Back, Continue Exam
                         </button>
                     </div>
                 </div>

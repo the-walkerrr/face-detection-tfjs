@@ -18,6 +18,13 @@ export default function Home() {
   /* Fullscreen Logic */
   const { isFullscreen, enterFullscreen } = useFullscreen();
 
+  // Attach webcam stream to video element
+  useEffect(() => {
+    if (videoRef.current && webcam.stream) {
+      videoRef.current.srcObject = webcam.stream;
+    }
+  }, [webcam.stream]);
+
   const handleStartExam = () => {
     if (webcam.isActive && isFullscreen && screenShare.isSharing) {
       router.push('/exam');
